@@ -23,6 +23,12 @@ FROM budibase/proxy:v3.43.0
 
 ARG TEMPLATE=/etc/nginx/templates/nginx.conf.template
 
+# 0. Railway hosts report 48 cores while the service quota is ~8, so
+#    "worker_processes auto" spawns 48 nginx workers against a cgroup that can
+#    schedule a fraction of them.
+RUN sed -i 's/^worker_processes        auto;/worker_processes        2;/' "$TEMPLATE" \
+    && grep -q '^worker_processes        2;' "$TEMPLATE"
+
 # 1. IPv6-only private network
 RUN sed -i 's/valid=10s ipv6=off;/valid=10s ipv4=off;/' "$TEMPLATE" \
     && grep -q 'valid=10s ipv4=off;' "$TEMPLATE" \
