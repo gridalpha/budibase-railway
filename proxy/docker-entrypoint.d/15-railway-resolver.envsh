@@ -1,0 +1,15 @@
+#!/bin/sh
+# Railway's private DNS server is IPv6 (fd12::10) and nginx needs it bracketed.
+# Read it at runtime so a change on Railway's side self-heals instead of rotting
+# in a service variable. Sourced (".envsh"), so the export reaches
+# 20-envsubst-on-templates.sh, which renders ${RESOLVER} into nginx.conf.
+set -e
+
+R="$(awk '/^nameserver/ { print $2; exit }' /etc/resolv.conf 2>/dev/null || true)"
+case "$R" in
+  "")  R="[fd12::10]" ;;   # documented Railway default; only used if resolv.conf is unreadable
+  *:*) R="[$R]" ;;         # IPv6 literals must be bracketed in nginx
+esac
+
+export RESOLVER="$R"
+echo "railway: nginx resolver = $RESOLVER"
